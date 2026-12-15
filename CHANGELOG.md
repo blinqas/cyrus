@@ -6,8 +6,8 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
-- Set `slackModel` in `config.json` to choose a Claude Code alias or custom model for new Slack threads. Changes take effect without a restart; resumable threads keep their original model.
-- Set `linearModel` in `config.json` to choose a Claude Code alias or custom model for new Linear sessions. An explicit issue model takes precedence. Changes take effect without a restart, and existing sessions keep their original choice when resumed.
+- Set `slackModel` in `config.json` to choose a Claude Code alias or custom model for new Slack threads. Changes take effect without a restart; resumable threads keep their original model. ([#1](https://github.com/blinqas/cyrus/pull/1))
+- Set `linearModel` in `config.json` to choose a Claude Code alias or custom model for new Linear sessions. An explicit issue model takes precedence. Changes take effect without a restart, and existing sessions keep their original choice when resumed. ([#1](https://github.com/blinqas/cyrus/pull/1))
 
 Both model settings use the existing connection and authentication configured in Claude Code.
 
