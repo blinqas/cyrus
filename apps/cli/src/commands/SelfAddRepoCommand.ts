@@ -67,6 +67,10 @@ interface WorkspaceCredentials {
  *   cyrus self-add-repo <url> <workspace>    # no prompts
  *   cyrus self-add-repo <url> -l <labels>    # custom routing labels (comma-separated)
  *   cyrus self-add-repo <url> <workspace> -l <labels>
+ *   cyrus self-add-repo <url> -n <name>      # custom name and clone directory
+ *
+ * The name defaults to the last segment of the URL. Use --name when two
+ * owners have repositories with the same name (e.g. contoso/foo, fabrikam/foo).
  *
  * Routing labels are used to route Linear issues to this repository.
  * If not specified, defaults to the repository name.
@@ -101,6 +105,7 @@ export class SelfAddRepoCommand extends BaseCommand {
 		// Parse flags
 		let customLabels: string[] | null = null;
 		let baseBranchFlag: string | null = null;
+		let nameFlag: string | null = null;
 		const positionalArgs: string[] = [];
 		for (let i = 0; i < args.length; i++) {
 			const arg = args[i];
@@ -113,6 +118,9 @@ export class SelfAddRepoCommand extends BaseCommand {
 			} else if ((arg === "-b" || arg === "--base-branch") && args[i + 1]) {
 				baseBranchFlag = args[i + 1]!;
 				i++; // Skip the branch value
+			} else if ((arg === "-n" || arg === "--name") && args[i + 1]) {
+				nameFlag = args[i + 1]!.trim();
+				i++; // Skip the name value
 			} else {
 				positionalArgs.push(arg);
 			}
@@ -147,13 +155,22 @@ export class SelfAddRepoCommand extends BaseCommand {
 				}
 			}
 
-			// Extract repo name from URL
-			const repoName = url
-				.split("/")
-				.pop()
-				?.replace(/\.git$/, "");
+			// Use --name, or extract repo name from URL
+			const repoName =
+				nameFlag ??
+				url
+					.split("/")
+					.pop()
+					?.replace(/\.git$/, "");
 			if (!repoName) {
 				this.logError("Could not extract repo name from URL");
+				process.exit(1);
+			}
+			// The name is also the clone directory under <cyrusHome>/repos
+			if (/[/\\]/.test(repoName) || repoName === "." || repoName === "..") {
+				this.logError(
+					`Invalid repository name '${repoName}': it must not contain path separators`,
+				);
 				process.exit(1);
 			}
 
@@ -163,7 +180,9 @@ export class SelfAddRepoCommand extends BaseCommand {
 					(r: EdgeConfig["repositories"][number]) => r.name === repoName,
 				)
 			) {
-				this.logError(`Repository '${repoName}' already exists in config`);
+				this.logError(
+					`Repository '${repoName}' already exists in config. Use --name to add it under a different name.`,
+				);
 				process.exit(1);
 			}
 
