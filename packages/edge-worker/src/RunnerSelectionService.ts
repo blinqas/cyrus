@@ -141,6 +141,7 @@ export class RunnerSelectionService {
 	): {
 		runnerType: RunnerType;
 		modelOverride?: string;
+		explicitModelOverride?: string;
 		fallbackModelOverride?: string;
 	} {
 		const normalizedLabels = (labels || []).map((label) => label.toLowerCase());
@@ -380,6 +381,7 @@ export class RunnerSelectionService {
 		return {
 			runnerType,
 			modelOverride: resolvedModelOverride,
+			explicitModelOverride: modelOverride,
 			fallbackModelOverride,
 		};
 	}

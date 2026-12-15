@@ -7,6 +7,7 @@ All notable changes to this project will be documented in this file.
 ### Added
 
 - Set `slackModel` in `config.json` to choose a Claude Code alias or custom model for new Slack threads. Changes take effect without a restart; resumable threads keep their original model.
+- Set `linearModel` in `config.json` to choose a Claude Code alias or custom model for new Linear sessions. An explicit issue model takes precedence. Changes take effect without a restart, and existing sessions keep their original choice when resumed.
 
 ### Security
 

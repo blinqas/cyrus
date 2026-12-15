@@ -10,18 +10,20 @@ const baseRepository = {
 };
 
 describe("EdgeConfigSchema", () => {
-	it("accepts exact Slack model names and rejects blank values", () => {
-		expect(
-			EdgeConfigSchema.parse({ repositories: [] }).slackModel,
-		).toBeUndefined();
-		for (const slackModel of ["sonnet", " Custom/Claude-Model "]) {
+	it.each([
+		"slackModel",
+		"linearModel",
+	] as const)("accepts exact %s values and rejects blanks", (field) => {
+		expect(EdgeConfigSchema.parse({ repositories: [] })[field]).toBeUndefined();
+		for (const model of ["sonnet", " Custom/Claude-Model "]) {
 			expect(
-				EdgeConfigSchema.parse({ repositories: [], slackModel }).slackModel,
-			).toBe(slackModel);
+				EdgeConfigSchema.parse({ repositories: [], [field]: model })[field],
+			).toBe(model);
 		}
-		for (const slackModel of ["", " \t\n", null]) {
+		for (const model of ["", " \t\n", null]) {
 			expect(
-				EdgeConfigSchema.safeParse({ repositories: [], slackModel }).success,
+				EdgeConfigSchema.safeParse({ repositories: [], [field]: model })
+					.success,
 			).toBe(false);
 		}
 	});

@@ -91,10 +91,18 @@ describe("ConfigManager", () => {
 		}
 	});
 
-	it("reloads, validates, and clears the Slack model without changing the Claude default", async () => {
-		tempDir = await mkdtemp(join(tmpdir(), "cyrus-slack-model-"));
+	it.each([
+		"slackModel",
+		"linearModel",
+	] as const)("reloads, validates, and clears %s independently", async (field) => {
+		tempDir = await mkdtemp(join(tmpdir(), "cyrus-platform-model-"));
 		const configPath = join(tempDir, "config.json");
-		const inUse = { repositories: [repo], claudeDefaultModel: "sonnet" };
+		const otherField = field === "slackModel" ? "linearModel" : "slackModel";
+		const inUse = {
+			repositories: [repo],
+			claudeDefaultModel: "sonnet",
+			[otherField]: "other-platform-model",
+		};
 		const manager = new ConfigManager(
 			inUse,
 			logger,
@@ -106,12 +114,13 @@ describe("ConfigManager", () => {
 			changed(event);
 			manager.setConfig(event.newConfig);
 		});
-		for (const slackModel of ["haiku", " custom/Claude ", " \t", undefined]) {
-			await writeFile(configPath, JSON.stringify({ ...inUse, slackModel }));
+		for (const model of ["haiku", " custom/Claude ", " \t", undefined]) {
+			await writeFile(configPath, JSON.stringify({ ...inUse, [field]: model }));
 			await (manager as any).handleConfigChange();
 			expect(changed.mock.lastCall?.[0].newConfig).toMatchObject({
 				claudeDefaultModel: "sonnet",
-				slackModel: slackModel === " \t" ? " custom/Claude " : slackModel,
+				[otherField]: "other-platform-model",
+				[field]: model === " \t" ? " custom/Claude " : model,
 			});
 		}
 		expect(changed).toHaveBeenCalledTimes(3);

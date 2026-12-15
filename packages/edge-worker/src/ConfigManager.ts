@@ -36,6 +36,7 @@ const RELOAD_MERGED_KEYS = [
 	"linearWorkspaces",
 	"claudeDefaultModel",
 	"slackModel",
+	"linearModel",
 	"claudeDefaultFallbackModel",
 	"geminiDefaultModel",
 	"codexDefaultModel",
@@ -323,6 +324,9 @@ export class ConfigManager extends EventEmitter {
 				// Omission clears the override; invalid values reject the reload.
 				slackModel: EdgeConfigSchema.shape.slackModel.parse(
 					parsedConfig.slackModel,
+				),
+				linearModel: EdgeConfigSchema.shape.linearModel.parse(
+					parsedConfig.linearModel,
 				),
 				claudeDefaultFallbackModel:
 					parsedConfig.claudeDefaultFallbackModel ||

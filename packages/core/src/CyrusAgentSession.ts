@@ -100,6 +100,8 @@ export interface CyrusAgentSession {
 		model?: string;
 		/** Model passed to Claude Code when this Slack thread started. */
 		slackModel?: string;
+		/** Model passed to Claude Code when this Linear session started. */
+		linearClaudeModel?: string;
 		tools?: string[];
 		permissionMode?: string;
 		apiKeySource?: string;
