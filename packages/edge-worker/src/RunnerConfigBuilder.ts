@@ -451,7 +451,7 @@ export class RunnerConfigBuilder {
 				finalModel =
 					runnerSelection.explicitModelOverride ??
 					input.linearSession.model ??
-					(input.repository.model || finalModel);
+					finalModel;
 			}
 		}
 

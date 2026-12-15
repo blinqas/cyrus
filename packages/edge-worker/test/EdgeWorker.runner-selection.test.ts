@@ -920,7 +920,7 @@ Issue: {{issue_identifier}}`;
 
 	describe("Claude Runner Selection", () => {
 		it.each([
-			{ labels: ["claude"], expected: " Custom/Linear " },
+			{ labels: [], expected: " Custom/Linear " },
 			{ labels: ["claude", "gpt-5"], expected: " Custom/Linear " },
 			{ labels: ["claude/claude-labeled"], expected: "claude-labeled" },
 			{
@@ -928,7 +928,8 @@ Issue: {{issue_identifier}}`;
 				description: "[model=claude-described]",
 				expected: "claude-described",
 			},
-			{ labels: [], linearModel: null, expected: "repo-claude" },
+			// With the override omitted, the global default still wins over the repo model.
+			{ labels: [], linearModel: null, expected: "sonnet" },
 		])("selects $expected for a new delegated Linear session", async ({
 			labels,
 			description,
