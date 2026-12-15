@@ -26,3 +26,7 @@ The server used an isolated home and Claude profile, a loopback `ANTHROPIC_BASE_
 All seven turns reached the loopback endpoint with the expected bearer auth and completed with the fixture reply. The SDK fallback remained `haiku` for every turn. `f1 list-chat-threads` showed five threads; `f1 view-chat-thread --thread-key <thread-key>` showed the original thread's latest reply and `Running: false`. The server stopped cleanly.
 
 The drive exercised existing thread associations within one worker process. Synthetic dispatch bypasses Slack signature verification and Slack API posting.
+
+## Claude SDK 0.3.341 re-test
+
+All seven turns passed again at `abe73a23afbf4ae716ceed2e38bf77f6d04694d7` after merging the updated `main`. The local endpoint received the expected models with fixture authentication. New threads followed the current config, and both follow-ups kept the original model and Claude session ID.

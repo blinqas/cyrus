@@ -37,3 +37,7 @@ All 16 turns completed against the authenticated loopback endpoint. The re-test 
 An earlier run set `linearModel` to `sonnet` when Cyrus had also selected `sonnet` as the fallback. The SDK rejected those options before making an inference request. The existing fallback policy remains in effect.
 
 The drive exercised cold and pre-warmed Claude queries within one EdgeWorker process and verified the saved model on disk. Legacy resume without a saved choice and non-Claude selection were covered by automated tests. F1's issue tracker and Slack dispatch were synthetic.
+
+## Claude SDK 0.3.341 re-test
+
+All 16 turns passed again at `abe73a23afbf4ae716ceed2e38bf77f6d04694d7` after merging the updated `main`. Explicit Linear selectors still took precedence, reload and removal stayed independent of Slack, and warm and cold continuations used the original model and Claude session ID. The re-test used the same authenticated loopback endpoint and synthetic events.
