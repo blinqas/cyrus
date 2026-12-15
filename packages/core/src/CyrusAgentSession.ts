@@ -98,6 +98,8 @@ export interface CyrusAgentSession {
 	agentRunner?: IAgentRunner;
 	metadata?: {
 		model?: string;
+		/** Model passed to Claude Code when this Slack thread started. */
+		slackModel?: string;
 		tools?: string[];
 		permissionMode?: string;
 		apiKeySource?: string;

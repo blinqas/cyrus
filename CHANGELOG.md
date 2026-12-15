@@ -4,6 +4,10 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Added
+
+- Set `slackModel` in `config.json` to choose a Claude Code alias or custom model for new Slack threads. Changes take effect without a restart; resumable threads keep their original model.
+
 ### Security
 
 - Updated `cross-spawn` to `7.1.2`, fixing a high-severity argument injection advisory on Windows (backslashes before a double quote). ([SEC2-15](https://linear.app/cyrusai/issue/SEC2-15/cyrusagentscyrus-security-patch-for-alert-211), [#1648](https://github.com/cyrusagents/cyrus/pull/1648))

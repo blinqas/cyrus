@@ -1277,7 +1277,7 @@ export class EdgeWorker extends EventEmitter {
 						(runnerType === "claude" || runnerType === "codex") && {
 							toolApprovalMode: "auto" as const,
 						}),
-					model: this.getDefaultModelForRunner(runnerType),
+					model: config.model ?? this.getDefaultModelForRunner(runnerType),
 					fallbackModel: this.getDefaultFallbackModelForRunner(runnerType),
 				});
 			},
@@ -1542,12 +1542,14 @@ export class EdgeWorker extends EventEmitter {
 
 		this.chatSessionHandler = new ChatSessionHandler(
 			slackAdapter,
-			this.buildChatSessionHandlerDeps(
-				chatRepositoryProvider,
-				// Live read so hot-reloaded config (`setConfig`) picks up new
-				// per-platform MCP paths without rebuilding the handler.
-				() => this.config.slackMcpConfigs,
-			),
+			{
+				...this.buildChatSessionHandlerDeps(
+					chatRepositoryProvider,
+					() => this.config.slackMcpConfigs,
+				),
+				getNewSlackClaudeModel: () =>
+					this.config.slackModel ?? this.getDefaultModelForRunner("claude"),
+			},
 			this.logger,
 		);
 

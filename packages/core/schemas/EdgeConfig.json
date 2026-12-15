@@ -563,6 +563,10 @@
 		"claudeDefaultModel": {
 			"type": "string"
 		},
+		"slackModel": {
+			"type": "string",
+			"pattern": "\\S"
+		},
 		"claudeDefaultFallbackModel": {
 			"type": "string"
 		},

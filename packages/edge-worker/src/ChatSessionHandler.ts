@@ -125,6 +125,8 @@ export interface ChatSessionHandlerDeps {
 		config: AgentRunnerConfig,
 		runnerType?: RunnerType,
 	) => IAgentRunner;
+	/** Live model selection for newly created Slack threads using Claude Code. */
+	getNewSlackClaudeModel?: () => string | undefined;
 	/**
 	 * Live read of the workspace-level custom-integration MCP config paths
 	 * for the chat platform this handler is bound to (e.g.
@@ -387,10 +389,16 @@ export class ChatSessionHandler<TEvent> {
 				sessionId,
 			);
 
+			if (runnerConfig.runnerType === "claude") {
+				const model = this.deps.getNewSlackClaudeModel?.();
+				if (model !== undefined) {
+					runnerConfig.model = model;
+					session.metadata.slackModel = model;
+				}
+			}
 			const runner = this.deps.createRunner(
 				runnerConfig,
-				(runnerConfig as AgentRunnerConfig & { runnerType?: RunnerType })
-					.runnerType,
+				runnerConfig.runnerType,
 			);
 
 			// Store the runner in the session manager
@@ -610,6 +618,12 @@ export class ChatSessionHandler<TEvent> {
 			resumeSessionId,
 			runnerType,
 		);
+		if (
+			runnerType === "claude" &&
+			existingSession.metadata?.slackModel !== undefined
+		) {
+			runnerConfig.model = existingSession.metadata.slackModel;
+		}
 
 		const runner = this.deps.createRunner(runnerConfig, runnerType);
 		this.sessionManager.addAgentRunner(sessionId, runner);

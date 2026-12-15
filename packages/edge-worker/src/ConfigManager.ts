@@ -7,6 +7,7 @@ import type {
 	ILogger,
 	RepositoryConfig,
 } from "cyrus-core";
+import { EdgeConfigSchema } from "cyrus-core";
 
 // ------------------------------------------------------------------
 // Exhaustiveness guard for hot-reload key handling
@@ -34,6 +35,7 @@ const RELOAD_MERGED_KEYS = [
 	"global_setup_script",
 	"linearWorkspaces",
 	"claudeDefaultModel",
+	"slackModel",
 	"claudeDefaultFallbackModel",
 	"geminiDefaultModel",
 	"codexDefaultModel",
@@ -318,6 +320,10 @@ export class ConfigManager extends EventEmitter {
 					parsedConfig.defaultModel ||
 					this.config.claudeDefaultModel ||
 					this.config.defaultModel,
+				// Omission clears the override; invalid values reject the reload.
+				slackModel: EdgeConfigSchema.shape.slackModel.parse(
+					parsedConfig.slackModel,
+				),
 				claudeDefaultFallbackModel:
 					parsedConfig.claudeDefaultFallbackModel ||
 					parsedConfig.defaultFallbackModel ||
