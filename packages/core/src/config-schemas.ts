@@ -432,6 +432,15 @@ export const EdgeConfigSchema = z.object({
 	/** Default Claude model to use across all repositories (e.g., "opus", "sonnet", "haiku") */
 	claudeDefaultModel: z.string().optional(),
 
+	/** Claude Code model for new Slack threads (alias or custom model name). */
+	slackModel: z.string().regex(/\S/, "slackModel must not be blank").optional(),
+
+	/** Claude Code model for new Linear sessions without an issue model override. */
+	linearModel: z
+		.string()
+		.regex(/\S/, "linearModel must not be blank")
+		.optional(),
+
 	/** Default Claude fallback model if primary Claude model is unavailable */
 	claudeDefaultFallbackModel: z.string().optional(),
 

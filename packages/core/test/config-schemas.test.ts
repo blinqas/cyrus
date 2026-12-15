@@ -10,6 +10,24 @@ const baseRepository = {
 };
 
 describe("EdgeConfigSchema", () => {
+	it.each([
+		"slackModel",
+		"linearModel",
+	] as const)("accepts exact %s values and rejects blanks", (field) => {
+		expect(EdgeConfigSchema.parse({ repositories: [] })[field]).toBeUndefined();
+		for (const model of ["sonnet", " Custom/Claude-Model "]) {
+			expect(
+				EdgeConfigSchema.parse({ repositories: [], [field]: model })[field],
+			).toBe(model);
+		}
+		for (const model of ["", " \t\n", null]) {
+			expect(
+				EdgeConfigSchema.safeParse({ repositories: [], [field]: model })
+					.success,
+			).toBe(false);
+		}
+	});
+
 	it("validates Codex sandbox modes without opting existing configs into full access", () => {
 		expect(
 			EdgeConfigSchema.parse({ repositories: [] }).codexSandboxMode,

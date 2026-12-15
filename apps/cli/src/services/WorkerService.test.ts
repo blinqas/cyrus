@@ -99,6 +99,8 @@ describe("WorkerService", () => {
 			ngrokAuthToken: "ngrok-token",
 			stripeCustomerId: "cus_123",
 			claudeDefaultModel: "opus",
+			slackModel: "custom-slack-model",
+			linearModel: "custom-linear-model",
 			claudeDefaultFallbackModel: "sonnet",
 			geminiDefaultModel: "gemini-2.5-pro",
 			codexDefaultModel: "gpt-5.3-codex",

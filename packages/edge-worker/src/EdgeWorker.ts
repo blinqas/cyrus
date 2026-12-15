@@ -1291,7 +1291,7 @@ export class EdgeWorker extends EventEmitter {
 						(runnerType === "claude" || runnerType === "codex") && {
 							toolApprovalMode: "auto" as const,
 						}),
-					model: this.getDefaultModelForRunner(runnerType),
+					model: config.model ?? this.getDefaultModelForRunner(runnerType),
 					fallbackModel: this.getDefaultFallbackModelForRunner(runnerType),
 				});
 			},
@@ -1556,12 +1556,14 @@ export class EdgeWorker extends EventEmitter {
 
 		this.chatSessionHandler = new ChatSessionHandler(
 			slackAdapter,
-			this.buildChatSessionHandlerDeps(
-				chatRepositoryProvider,
-				// Live read so hot-reloaded config (`setConfig`) picks up new
-				// per-platform MCP paths without rebuilding the handler.
-				() => this.config.slackMcpConfigs,
-			),
+			{
+				...this.buildChatSessionHandlerDeps(
+					chatRepositoryProvider,
+					() => this.config.slackMcpConfigs,
+				),
+				getNewSlackClaudeModel: () =>
+					this.config.slackModel ?? this.getDefaultModelForRunner("claude"),
+			},
 			this.logger,
 		);
 
@@ -5174,6 +5176,7 @@ ${taskSection}`;
 						repositories,
 						promptType,
 					),
+					true, // isNewSession
 				);
 
 			log.debug(
@@ -7196,6 +7199,7 @@ ${input.userComment}
 		 * the allowlist even when `toolApprovalMode` is `"auto"`.
 		 */
 		promptScopedToolPolicy = false,
+		isNewSession = false,
 	): Promise<{ config: AgentRunnerConfig; runnerType: RunnerType }> {
 		const log = this.logger.withContext({
 			sessionId,
@@ -7228,6 +7232,10 @@ ${input.userComment}
 			labels,
 			issueDescription,
 			maxTurns,
+			linearSession:
+				sessionPlatform === "linear"
+					? { isNew: isNewSession, model: this.config.linearModel }
+					: undefined,
 			// Per-platform MCP config paths — GitHub + GitLab share the
 			// `githubMcpConfigs` knob (single-repo PR contexts both); Linear
 			// gets `linearMcpConfigs`. Not a blanket override: the builder
@@ -7269,6 +7277,16 @@ ${input.userComment}
 				this.createAskUserQuestionCallback(sid, wid)!,
 			requireLinearWorkspaceId,
 		});
+
+		if (
+			sessionPlatform === "linear" &&
+			isNewSession &&
+			result.runnerType === "claude" &&
+			result.config.model !== undefined
+		) {
+			session.metadata ??= {};
+			session.metadata.linearClaudeModel = result.config.model;
+		}
 
 		if (
 			result.runnerType === "claude" &&
@@ -7603,6 +7621,7 @@ ${input.userComment}
 
 					const repoConfig = repo as unknown as Record<string, unknown>;
 					const model =
+						session.metadata?.linearClaudeModel ||
 						(session.metadata?.model as string | undefined) ||
 						(repoConfig.claudeDefaultModel as string | undefined) ||
 						(repoConfig.model as string | undefined) ||
@@ -8104,6 +8123,7 @@ ${input.userComment}
 					repository,
 					promptType,
 				),
+				isNewSession,
 			);
 
 		// Create the appropriate runner based on session state

@@ -1479,6 +1479,79 @@ describe("ChatRepositoryProvider runtime updates", () => {
 });
 
 describe("ChatSessionHandler session resume", () => {
+	it("keeps the chosen Slack model on resume and leaves legacy resumes on the default path", async () => {
+		const adapter = new TestChatAdapter("unused");
+		vi.spyOn(adapter, "getEventId").mockImplementation(
+			(event) => event.eventId,
+		);
+		vi.spyOn(adapter, "getThreadKey").mockImplementation(
+			(event) => event.threadKey,
+		);
+		const createRunner = vi.fn(
+			(_config: ReturnType<RunnerConfigBuilder["buildChatConfig"]>) =>
+				({
+					supportsStreamingInput: false,
+					start: vi
+						.fn()
+						.mockResolvedValue({ sessionId: "claude-chat-session" }),
+					isRunning: () => false,
+				}) as any,
+		);
+		const builder = createMockRunnerConfigBuilder() as RunnerConfigBuilder & {
+			setDefaultRunner: (runnerType: "claude" | "opencode") => void;
+		};
+		const getNewSlackClaudeModel = vi
+			.fn<() => string | undefined>()
+			.mockReturnValue(undefined);
+		const handler = new ChatSessionHandler(adapter, {
+			cyrusHome: TEST_CYRUS_CHAT,
+			chatRepositoryProvider: createStaticProvider([]),
+			runnerConfigBuilder: builder,
+			createRunner,
+			getNewSlackClaudeModel,
+			onWebhookStart: vi.fn(),
+			onWebhookEnd: vi.fn(),
+			onStateChange: vi.fn().mockResolvedValue(undefined),
+			onClaudeError: vi.fn(),
+		});
+		const send = async (eventId: string, threadKey: string) => {
+			await handler.handleEvent({ eventId, threadKey });
+			return createRunner.mock.lastCall![0];
+		};
+		const initialize = (
+			config: ReturnType<RunnerConfigBuilder["buildChatConfig"]>,
+			sessionId: string,
+		) =>
+			config.onMessage?.({
+				type: "system",
+				subtype: "init",
+				session_id: sessionId,
+				model: "provider-reported-model",
+			} as Parameters<NonNullable<typeof config.onMessage>>[0]);
+
+		await initialize(await send("legacy-start", "legacy"), "legacy-session");
+		getNewSlackClaudeModel.mockReturnValue(" Custom/Claude ");
+		const initial = await send("new-start", "new");
+		expect(initial.model).toBe(" Custom/Claude ");
+		await initialize(initial, "new-session");
+
+		getNewSlackClaudeModel.mockReturnValue("haiku");
+		expect(await send("new-resume", "new")).toMatchObject({
+			runnerType: "claude",
+			resumeSessionId: "new-session",
+			model: " Custom/Claude ",
+		});
+		const legacyResume = await send("legacy-resume", "legacy");
+		expect(legacyResume.resumeSessionId).toBe("legacy-session");
+		expect(legacyResume.model).toBeUndefined();
+		expect((await send("changed-start", "changed")).model).toBe("haiku");
+
+		builder.setDefaultRunner("opencode");
+		const otherRunner = await send("opencode-start", "opencode");
+		expect(otherRunner.runnerType).toBe("opencode");
+		expect(otherRunner.model).toBeUndefined();
+	});
+
 	it("resumes with the stored OpenCode session id even if the default runner changes", async () => {
 		const cyrusHome = TEST_CYRUS_CHAT;
 		const builder = createMockRunnerConfigBuilder() as RunnerConfigBuilder & {

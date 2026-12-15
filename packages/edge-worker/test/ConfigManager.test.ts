@@ -91,6 +91,41 @@ describe("ConfigManager", () => {
 		}
 	});
 
+	it.each([
+		"slackModel",
+		"linearModel",
+	] as const)("reloads, validates, and clears %s independently", async (field) => {
+		tempDir = await mkdtemp(join(tmpdir(), "cyrus-platform-model-"));
+		const configPath = join(tempDir, "config.json");
+		const otherField = field === "slackModel" ? "linearModel" : "slackModel";
+		const inUse = {
+			repositories: [repo],
+			claudeDefaultModel: "sonnet",
+			[otherField]: "other-platform-model",
+		};
+		const manager = new ConfigManager(
+			inUse,
+			logger,
+			configPath,
+			new Map([[repo.id, repo]]),
+		);
+		const changed = vi.fn();
+		manager.on("configChanged", (event) => {
+			changed(event);
+			manager.setConfig(event.newConfig);
+		});
+		for (const model of ["haiku", " custom/Claude ", " \t", undefined]) {
+			await writeFile(configPath, JSON.stringify({ ...inUse, [field]: model }));
+			await (manager as any).handleConfigChange();
+			expect(changed.mock.lastCall?.[0].newConfig).toMatchObject({
+				claudeDefaultModel: "sonnet",
+				[otherField]: "other-platform-model",
+				[field]: model === " \t" ? " custom/Claude " : model,
+			});
+		}
+		expect(changed).toHaveBeenCalledTimes(3);
+	});
+
 	it("reloads Slack allowlists and clears them when switching back to blocks", async () => {
 		const dir = await mkdtemp(join(tmpdir(), "cyrus-slack-allowlist-"));
 		const path = join(dir, "config.json");

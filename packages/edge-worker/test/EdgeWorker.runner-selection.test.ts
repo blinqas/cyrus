@@ -919,6 +919,99 @@ Issue: {{issue_identifier}}`;
 	});
 
 	describe("Claude Runner Selection", () => {
+		it.each([
+			{ labels: [], expected: " Custom/Linear " },
+			{ labels: ["claude", "gpt-5"], expected: " Custom/Linear " },
+			{ labels: ["claude/claude-labeled"], expected: "claude-labeled" },
+			{
+				labels: ["sonnet"],
+				description: "[model=claude-described]",
+				expected: "claude-described",
+			},
+			// With the override omitted, the global default still wins over the repo model.
+			{ labels: [], linearModel: null, expected: "sonnet" },
+		])("selects $expected for a new delegated Linear session", async ({
+			labels,
+			description,
+			linearModel = " Custom/Linear ",
+			expected,
+		}) => {
+			const repository = { ...mockRepository, model: "repo-claude" };
+			const worker = new EdgeWorker({
+				...mockConfig,
+				repositories: [repository],
+				defaultRunner: "claude",
+				claudeDefaultModel: "sonnet",
+				slackModel: "slack-claude",
+				linearModel: linearModel ?? undefined,
+			});
+			(worker as any).issueTrackers = (edgeWorker as any).issueTrackers;
+			mockLinearClient.issue.mockResolvedValue(
+				createMockIssueWithLabels(labels, description),
+			);
+
+			const webhook: LinearAgentSessionCreatedWebhook = {
+				type: "Issue",
+				action: "agentSessionCreated",
+				organizationId: "test-workspace",
+				agentSession: {
+					id: "agent-session-123",
+					issue: {
+						id: "issue-123",
+						identifier: "TEST-123",
+						team: { key: "TEST" },
+					},
+					comment: { body: "This thread is for an agent session" },
+				},
+			};
+			await (worker as any).handleAgentSessionCreatedWebhook(webhook, [
+				repository,
+			]);
+
+			expect(capturedRunnerType).toBe("claude");
+			expect(capturedRunnerConfig.model).toBe(expected);
+			expect(capturedRunnerConfig.fallbackModel).toBe(
+				expected.startsWith("claude-") ? "sonnet" : "haiku",
+			);
+			expect(
+				mockAgentSessionManager.getSession().metadata.linearClaudeModel,
+			).toBe(expected);
+		});
+
+		it.each([
+			{ savedModel: "original-linear", expected: "original-linear" },
+			{ savedModel: undefined, expected: "sonnet" },
+		])("resumes Claude with $expected after the Linear default changes", async ({
+			savedModel,
+			expected,
+		}) => {
+			const worker = new EdgeWorker({
+				...mockConfig,
+				defaultRunner: "claude",
+				claudeDefaultModel: "sonnet",
+				linearModel: "updated-linear",
+			});
+			(worker as any).issueTrackers = (edgeWorker as any).issueTrackers;
+			mockLinearClient.issue.mockResolvedValue(createMockIssueWithLabels([]));
+			const session = mockAgentSessionManager.getSession();
+			session.claudeSessionId = "original-claude-session";
+			session.metadata = { linearClaudeModel: savedModel, model: "sdk-model" };
+
+			await worker.resumeAgentSession(
+				session,
+				mockRepository,
+				"agent-session-123",
+				mockAgentSessionManager,
+				"Continue",
+			);
+
+			expect(capturedRunnerType).toBe("claude");
+			expect(capturedRunnerConfig.model).toBe(expected);
+			expect(capturedRunnerConfig.resumeSessionId).toBe(
+				"original-claude-session",
+			);
+		});
+
 		it("should select Claude runner when 'claude' label is present", async () => {
 			// Arrange
 			const mockIssue = createMockIssueWithLabels(["claude"]);
@@ -1082,6 +1175,8 @@ Issue: {{issue_identifier}}`;
 			const codexConfig: EdgeWorkerConfig = {
 				...mockConfig,
 				defaultRunner: "codex",
+				linearModel: "linear-claude",
+				codexDefaultModel: "gpt-5.5",
 			};
 			const codexEdgeWorker = new EdgeWorker(codexConfig);
 			// Inject mock issue tracker
@@ -1122,6 +1217,10 @@ Issue: {{issue_identifier}}`;
 
 			// Assert
 			expect(capturedRunnerType).toBe("codex");
+			expect(capturedRunnerConfig.model).toBe("gpt-5.5");
+			expect(
+				mockAgentSessionManager.getSession().metadata?.linearClaudeModel,
+			).toBeUndefined();
 			expect(CodexRunner).toHaveBeenCalled();
 			expect(ClaudeRunner).not.toHaveBeenCalled();
 		});

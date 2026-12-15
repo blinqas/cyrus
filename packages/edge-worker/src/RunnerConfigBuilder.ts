@@ -62,6 +62,7 @@ export interface IRunnerSelector {
 	): {
 		runnerType: RunnerType;
 		modelOverride?: string;
+		explicitModelOverride?: string;
 		fallbackModelOverride?: string;
 	};
 	getDefaultModelForRunner(runnerType: RunnerType): string | undefined;
@@ -134,6 +135,8 @@ export interface IssueRunnerConfigInput {
 	labels?: string[];
 	issueDescription?: string;
 	maxTurns?: number;
+	/** Only set for sessions created or resumed through the Linear workflow. */
+	linearSession?: { isNew: boolean; model?: string };
 	/**
 	 * Filesystem paths to custom-integration `.mcp.json` files for this
 	 * issue session: `EdgeWorkerConfig.linearMcpConfigs` for Linear, or
@@ -435,11 +438,22 @@ export class RunnerConfigBuilder {
 			log.debug(`Model override via selector: ${modelOverride}`);
 		}
 
-		// Determine final model from selectors, repository override, then runner-specific defaults
-		const finalModel =
+		// Keep legacy resolution for other runners and existing sessions without a saved choice.
+		let finalModel =
 			modelOverride ||
 			input.repository.model ||
 			this.runnerSelector.getDefaultModelForRunner(runnerType);
+		if (runnerType === "claude" && input.linearSession) {
+			const savedModel = input.session.metadata?.linearClaudeModel;
+			if (savedModel !== undefined) {
+				finalModel = savedModel;
+			} else if (input.linearSession.isNew) {
+				finalModel =
+					runnerSelection.explicitModelOverride ??
+					input.linearSession.model ??
+					finalModel;
+			}
+		}
 
 		const resolvedWorkspaceId =
 			input.linearWorkspaceId ??
@@ -518,7 +532,6 @@ export class RunnerConfigBuilder {
 					),
 				),
 			),
-			// Priority order: label override > repository config > global default
 			model: finalModel,
 			fallbackModel:
 				fallbackModelOverride ||
