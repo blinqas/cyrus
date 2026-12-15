@@ -250,6 +250,103 @@ describe("SelfAddRepoCommand", () => {
 		});
 	});
 
+	describe("Name Override", () => {
+		const configWithFoo = JSON.stringify({
+			linearWorkspaces: {
+				"ws-123": {
+					linearToken: "token",
+					linearWorkspaceName: "Test Workspace",
+				},
+			},
+			repositories: [
+				{
+					id: "existing",
+					name: "foo",
+					linearWorkspaceId: "ws-123",
+					githubUrl: "https://github.com/contoso/foo",
+				},
+			],
+		});
+
+		it("should add a same-named repository from another owner with --name", async () => {
+			mocks.mockReadFileSync.mockReturnValue(configWithFoo);
+
+			await expect(
+				command.execute([
+					"https://github.com/fabrikam/foo.git",
+					"--name",
+					"fabrikam-foo",
+					"-l",
+					"fabrikam/foo",
+				]),
+			).rejects.toThrow("process.exit called");
+			expect(mockExit).toHaveBeenCalledWith(0);
+
+			expect(mocks.mockExecSync).toHaveBeenCalledWith(
+				"git clone https://github.com/fabrikam/foo.git /home/user/.cyrus/repos/fabrikam-foo",
+				{ stdio: "inherit" },
+			);
+			const writtenConfig = JSON.parse(
+				mocks.mockWriteFileSync.mock.calls[0][1],
+			);
+			expect(writtenConfig.repositories).toHaveLength(2);
+			const addedRepo = writtenConfig.repositories.find(
+				(r: any) => r.id === "generated-uuid-123",
+			);
+			expect(addedRepo).toMatchObject({
+				name: "fabrikam-foo",
+				repositoryPath: "/home/user/.cyrus/repos/fabrikam-foo",
+				routingLabels: ["fabrikam/foo"],
+				githubUrl: "https://github.com/fabrikam/foo",
+			});
+		});
+
+		it("should default routing labels to the --name value", async () => {
+			mocks.mockReadFileSync.mockReturnValue(configWithFoo);
+
+			await expect(
+				command.execute(["https://github.com/fabrikam/foo.git", "-n", "foo-2"]),
+			).rejects.toThrow("process.exit called");
+			expect(mockExit).toHaveBeenCalledWith(0);
+
+			const writtenConfig = JSON.parse(
+				mocks.mockWriteFileSync.mock.calls[0][1],
+			);
+			const addedRepo = writtenConfig.repositories.find(
+				(r: any) => r.id === "generated-uuid-123",
+			);
+			expect(addedRepo.routingLabels).toEqual(["foo-2"]);
+		});
+
+		it("should suggest --name when the name is already taken", async () => {
+			mocks.mockReadFileSync.mockReturnValue(configWithFoo);
+
+			await expect(
+				command.execute(["https://github.com/fabrikam/foo.git"]),
+			).rejects.toThrow("process.exit called");
+			expect(mockExit).toHaveBeenCalledWith(1);
+			expect(mockApp.logger.error).toHaveBeenCalledWith(
+				expect.stringContaining("Use --name"),
+			);
+			expect(mocks.mockWriteFileSync).not.toHaveBeenCalled();
+		});
+
+		it("should reject a --name that contains a path separator", async () => {
+			mocks.mockReadFileSync.mockReturnValue(configWithFoo);
+
+			await expect(
+				command.execute([
+					"https://github.com/fabrikam/foo.git",
+					"--name",
+					"../foo",
+				]),
+			).rejects.toThrow("process.exit called");
+			expect(mockExit).toHaveBeenCalledWith(1);
+			expect(mocks.mockExecSync).not.toHaveBeenCalled();
+			expect(mocks.mockWriteFileSync).not.toHaveBeenCalled();
+		});
+	});
+
 	describe("Linear Credentials", () => {
 		it("should error when no Linear credentials exist", async () => {
 			mocks.mockReadFileSync.mockReturnValue(

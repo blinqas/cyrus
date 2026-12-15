@@ -11,6 +11,10 @@ All notable changes to this project will be documented in this file.
 
 Both model settings use the existing connection and authentication configured in Claude Code.
 
+### Fixed
+
+- `cyrus self-add-repo` can now add repositories that share a name across owners (for example `contoso/foo` and `fabrikam/foo`). Use the new `--name` flag to set the repository name and clone directory, and `--label` to route issues to it. When the name is already taken, the error now suggests `--name`. ([#2](https://github.com/blinqas/cyrus/pull/2))
+
 ## [0.2.87] - 2026-12-13
 
 ### Fixed
