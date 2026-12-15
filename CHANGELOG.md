@@ -9,6 +9,8 @@ All notable changes to this project will be documented in this file.
 - Set `slackModel` in `config.json` to choose a Claude Code alias or custom model for new Slack threads. Changes take effect without a restart; resumable threads keep their original model.
 - Set `linearModel` in `config.json` to choose a Claude Code alias or custom model for new Linear sessions. An explicit issue model takes precedence. Changes take effect without a restart, and existing sessions keep their original choice when resumed.
 
+Both model settings use the existing connection and authentication configured in Claude Code.
+
 ### Security
 
 - Updated `cross-spawn` to `7.1.2`, fixing a high-severity argument injection advisory on Windows (backslashes before a double quote). ([SEC2-15](https://linear.app/cyrusai/issue/SEC2-15/cyrusagentscyrus-security-patch-for-alert-211), [#1648](https://github.com/cyrusagents/cyrus/pull/1648))
